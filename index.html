@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>チャット</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --surface: #18181f;
+      --surface2: #22222c;
+      --border: #2e2e3a;
+      --accent: #7c6dfa;
+      --accent2: #fa6d9a;
+      --text: #e8e8f0;
+      --text-muted: #6b6b80;
+      --text-dim: #4a4a5a;
+      --bubble-me: #2a2460;
+      --bubble-other: #1e1e28;
+      --radius: 16px;
+      --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ======= AUTH SCREEN ======= */
+    #auth-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, #1a1535 0%, var(--bg) 70%);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 36px;
+      box-shadow: 0 32px 64px rgba(0,0,0,0.5);
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-logo h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: 28px;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .auth-logo p {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: var(--transition);
+      font-weight: 500;
+    }
+
+    .auth-tab.active {
+      background: var(--surface2);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,109,250,0.15);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent), #5a4fd4);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: var(--transition);
+      letter-spacing: 0.3px;
+    }
+
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .auth-error {
+      margin-top: 14px;
+      padding: 11px 14px;
+      background: rgba(250, 80, 80, 0.1);
+      border: 1px solid rgba(250,80,80,0.25);
+      border-radius: 10px;
+      color: #ff7070;
+      font-size: 13px;
+      display: none;
+    }
+
+    /* ======= CHAT SCREEN ======= */
+    #chat-screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      min-height: 60px;
+    }
+
+    .chat-header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .chat-header h2 {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-badge {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-logout {
+      padding: 7px 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-logout:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    /* Messages */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      scroll-behavior: smooth;
+    }
+
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .msg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 8px;
+    }
+
+    .msg-group.me { align-items: flex-end; }
+    .msg-group.other { align-items: flex-start; }
+
+    .msg-sender {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 12px;
+      margin-bottom: 3px;
+    }
+
+    .msg-bubble {
+      max-width: min(75%, 360px);
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: break-word;
+      animation: bubble-in 0.18s ease;
+    }
+
+    @keyframes bubble-in {
+      from { opacity: 0; transform: translateY(6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .msg-group.me .msg-bubble {
+      background: var(--bubble-me);
+      border: 1px solid rgba(124,109,250,0.25);
+      border-bottom-right-radius: 5px;
+      color: #d8d4ff;
+    }
+
+    .msg-group.other .msg-bubble {
+      background: var(--bubble-other);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 5px;
+    }
+
+    .msg-time {
+      font-size: 10px;
+      color: var(--text-dim);
+      padding: 0 12px;
+      margin-top: 1px;
+    }
+
+    .date-divider {
+      text-align: center;
+      margin: 16px 0 8px;
+    }
+
+    .date-divider span {
+      font-size: 11px;
+      color: var(--text-dim);
+      background: var(--surface2);
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    /* Input */
+    .chat-input-area {
+      padding: 12px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    #msg-input {
+      flex: 1;
+      padding: 12px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      max-height: 120px;
+      min-height: 46px;
+      outline: none;
+      line-height: 1.5;
+      transition: var(--transition);
+      overflow-y: auto;
+    }
+
+    #msg-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,109,250,0.12);
+    }
+
+    #msg-input::placeholder { color: var(--text-dim); }
+
+    #send-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), #5a4fd4);
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    #send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+    #send-btn:active { transform: scale(0.97); }
+    #send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    #send-btn svg { pointer-events: none; }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .empty-state svg { opacity: 0.3; }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .auth-card { padding: 32px 24px; }
+      .user-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <h1>// chat</h1>
+      <p>メンバー限定チャット</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">ログイン</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">新規登録</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group">
+        <label>メールアドレス</label>
+        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label>パスワード</label>
+        <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn-primary" id="login-btn" onclick="doLogin()">ログイン</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label>表示名</label>
+        <input type="text" id="signup-name" placeholder="あなたの名前" autocomplete="name" />
+      </div>
+      <div class="form-group">
+        <label>メールアドレス</label>
+        <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label>パスワード（6文字以上）</label>
+        <input type="password" id="signup-password" placeholder="••••••••" autocomplete="new-password" />
+      </div>
+      <button class="btn-primary" id="signup-btn" onclick="doSignup()">アカウント作成</button>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat-screen">
+  <div class="chat-header">
+    <div class="chat-header-title">
+      <div class="header-dot"></div>
+      <h2>// chat</h2>
+    </div>
+    <div class="header-user">
+      <span class="user-badge" id="current-user-name"></span>
+      <button class="btn-logout" onclick="doLogout()">ログアウト</button>
+    </div>
+  </div>
+  <div id="messages">
+    <div class="empty-state" id="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>まだメッセージがありません</span>
+    </div>
+  </div>
+  <div class="chat-input-area">
+    <div class="input-row">
+      <textarea id="msg-input" placeholder="メッセージを入力…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="send-btn" onclick="sendMessage()" title="送信">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged, updateProfile
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, collection, addDoc, query, orderBy,
+    onSnapshot, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ============================================================
+  //  🔧 ここにFirebaseの設定を貼り付けてください
+  //     Firebase Console → プロジェクト設定 → マイアプリ → SDK設定
+  // ============================================================
+  const firebaseConfig = {
+    apiKey:            "AIzaSyDfBcGVOINmAxjGPI19pQHkQqNx-4JSbjI",
+    authDomain:        "sport-performance-science-lab.firebaseapp.com",
+    projectId:         "sport-performance-science-lab",
+    storageBucket:     "sport-performance-science-lab.firebasestorage.app",
+    messagingSenderId: "1023935775824",
+    appId:             "1:1023935775824:web:50b125535de1c91b0ffd55"
+  };
+  // ============================================================
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let currentUser = null;
+  let unsubMessages = null;
+  let lastDate = null;
+  let lastUid  = null;
+
+  // --- Auth state ---
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      currentUser = user;
+      document.getElementById("auth-screen").style.display  = "none";
+      document.getElementById("chat-screen").style.display  = "flex";
+      document.getElementById("current-user-name").textContent = user.displayName || user.email;
+      startListening();
+    } else {
+      currentUser = null;
+      document.getElementById("auth-screen").style.display  = "flex";
+      document.getElementById("chat-screen").style.display  = "none";
+      if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+    }
+  });
+
+  // --- Login ---
+  window.doLogin = async () => {
+    const email = document.getElementById("login-email").value.trim();
+    const pass  = document.getElementById("login-password").value;
+    const btn   = document.getElementById("login-btn");
+    if (!email || !pass) return showAuthError("メールとパスワードを入力してください");
+    btn.disabled = true; btn.textContent = "...";
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (e) {
+      showAuthError(firebaseErrMsg(e.code));
+    } finally {
+      btn.disabled = false; btn.textContent = "ログイン";
+    }
+  };
+
+  // --- Signup ---
+  window.doSignup = async () => {
+    const name  = document.getElementById("signup-name").value.trim();
+    const email = document.getElementById("signup-email").value.trim();
+    const pass  = document.getElementById("signup-password").value;
+    const btn   = document.getElementById("signup-btn");
+    if (!name || !email || !pass) return showAuthError("すべての項目を入力してください");
+    if (pass.length < 6) return showAuthError("パスワードは6文字以上にしてください");
+    btn.disabled = true; btn.textContent = "...";
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: name });
+    } catch (e) {
+      showAuthError(firebaseErrMsg(e.code));
+    } finally {
+      btn.disabled = false; btn.textContent = "アカウント作成";
+    }
+  };
+
+  // --- Logout ---
+  window.doLogout = async () => {
+    await signOut(auth);
+    document.getElementById("messages").innerHTML =
+      `<div class="empty-state" id="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>まだメッセージがありません</span>
+      </div>`;
+    lastDate = null; lastUid = null;
+  };
+
+  // --- Realtime listener ---
+  function startListening() {
+    const q = query(collection(db, "messages"), orderBy("createdAt", "asc"));
+    unsubMessages = onSnapshot(q, snapshot => {
+      const container = document.getElementById("messages");
+      snapshot.docChanges().forEach(change => {
+        if (change.type === "added") {
+          const data = change.doc.data();
+          if (!data.createdAt) return; // pending write
+          appendMessage(data, container);
+        }
+      });
+    });
+  }
+
+  // --- Render message ---
+  function appendMessage(data, container) {
+    const emptyState = document.getElementById("empty-state");
+    if (emptyState) emptyState.remove();
+
+    const isMe = data.uid === currentUser?.uid;
+    const ts   = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+    const dateStr = formatDate(ts);
+    const timeStr = formatTime(ts);
+
+    // Date divider
+    if (dateStr !== lastDate) {
+      lastDate = dateStr;
+      const div = document.createElement("div");
+      div.className = "date-divider";
+      div.innerHTML = `<span>${dateStr}</span>`;
+      container.appendChild(div);
+      lastUid = null;
+    }
+
+    // Group or new group
+    let group;
+    if (lastUid === data.uid) {
+      group = container.querySelector(".msg-group:last-of-type");
+    }
+    if (!group || lastUid !== data.uid) {
+      lastUid = data.uid;
+      group = document.createElement("div");
+      group.className = `msg-group ${isMe ? "me" : "other"}`;
+      if (!isMe) {
+        const sender = document.createElement("div");
+        sender.className = "msg-sender";
+        sender.textContent = data.displayName || "Unknown";
+        group.appendChild(sender);
+      }
+      container.appendChild(group);
+    }
+
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.textContent = data.text;
+    group.appendChild(bubble);
+
+    const time = document.createElement("div");
+    time.className = "msg-time";
+    time.textContent = timeStr;
+    group.appendChild(time);
+
+    // scroll to bottom
+    container.scrollTop = container.scrollHeight;
+  }
+
+  // --- Send ---
+  window.sendMessage = async () => {
+    const input = document.getElementById("msg-input");
+    const text = input.value.trim();
+    if (!text || !currentUser) return;
+    input.value = ""; autoResize(input);
+    document.getElementById("send-btn").disabled = true;
+    try {
+      await addDoc(collection(db, "messages"), {
+        text,
+        uid: currentUser.uid,
+        displayName: currentUser.displayName || currentUser.email,
+        createdAt: serverTimestamp()
+      });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      document.getElementById("send-btn").disabled = false;
+      input.focus();
+    }
+  };
+
+  // --- Helpers ---
+  window.handleKey = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  };
+
+  window.autoResize = (el) => {
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 120) + "px";
+  };
+
+  window.switchTab = (tab) => {
+    document.getElementById("login-form").style.display  = tab === "login"  ? "block" : "none";
+    document.getElementById("signup-form").style.display = tab === "signup" ? "block" : "none";
+    document.getElementById("tab-login").classList.toggle("active",  tab === "login");
+    document.getElementById("tab-signup").classList.toggle("active", tab === "signup");
+    hideAuthError();
+  };
+
+  function showAuthError(msg) {
+    const el = document.getElementById("auth-error");
+    el.textContent = msg; el.style.display = "block";
+  }
+  function hideAuthError() {
+    document.getElementById("auth-error").style.display = "none";
+  }
+
+  function firebaseErrMsg(code) {
+    const map = {
+      "auth/user-not-found":        "メールアドレスが見つかりません",
+      "auth/wrong-password":        "パスワードが間違っています",
+      "auth/email-already-in-use":  "このメールアドレスは既に使用されています",
+      "auth/invalid-email":         "メールアドレスの形式が正しくありません",
+      "auth/too-many-requests":     "しばらく時間をおいてからお試しください",
+      "auth/invalid-credential":    "メールアドレスまたはパスワードが間違っています",
+    };
+    return map[code] || `エラーが発生しました (${code})`;
+  }
+
+  function formatDate(d) {
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) return "今日";
+    const y = d.getFullYear(), m = d.getMonth()+1, day = d.getDate();
+    return `${y}年${m}月${day}日`;
+  }
+
+  function formatTime(d) {
+    return d.toLocaleTimeString("ja-JP", { hour:"2-digit", minute:"2-digit" });
+  }
+</script>
+</body>
+</html>
